@@ -28,12 +28,12 @@ jobs:
     runs-on: "ubuntu-latest"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 16
 
@@ -51,7 +51,7 @@ jobs:
         continue-on-error: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: 3.11
 
@@ -75,7 +75,7 @@ jobs:
 
       - name: Uploading Build Files
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bibata-bin
           path: bin/
@@ -92,7 +92,7 @@ jobs:
 
     steps:
       - name: Downloading Build Files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bibata-bin
           path: bin
