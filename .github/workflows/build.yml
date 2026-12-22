@@ -1,6 +1,12 @@
 name: build
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (default: build-<run number>)"
+        required: false
+        type: string
   push:
     paths-ignore:
       - "**.md"
@@ -14,12 +20,17 @@ on:
       - .github/FUNDING.yml
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: "ubuntu-latest"
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup node
         uses: actions/setup-node@v4
@@ -55,3 +66,44 @@ jobs:
 
       - name: Building Bibata Cursors
         run: yarn build
+
+      - name: Checking Release Files
+        run: |
+          count=$(find bin -maxdepth 1 -type f | wc -l)
+          echo "Found $count files in bin/"
+          test "$count" -eq 26
+
+      - name: Uploading Build Files
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bibata-bin
+          path: bin/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+
+    steps:
+      - name: Downloading Build Files
+        uses: actions/download-artifact@v4
+        with:
+          name: bibata-bin
+          path: bin
+
+      - name: Creating Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || format('build-{0}', github.run_number) }}
+        run: |
+          gh release create "$TAG" bin/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes
